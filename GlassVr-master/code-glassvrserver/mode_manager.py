@@ -50,6 +50,7 @@ def _make_state(module, device, title, slots):
     }
 
 def _start_state(state):
+    print(f"Starting: {state["instance"].device} of {state["stop_event"]} with type {state["title"]} and slots {state["slots"]}")
     instance = state["instance"]
     stop_event = state["stop_event"]
     device = instance.device
@@ -75,6 +76,7 @@ def _start_state(state):
 
 def _stop_state(device, title):
     state = _active_modules.pop((device, title), None)
+    print(f"Stopping: {state["instance"].device} of {state["stop_event"]} with type {state["title"]} and slots {state["slots"]}")
     if state is not None:
         state["stop_event"].set()
 
@@ -95,16 +97,31 @@ def _reconcile_modules_locked(desired):
 
     _slot_mapping.clear()
     _slot_mapping.update({key: title for key, (title, _module) in normalized.items()})
-
+    
     for pair in list(_active_modules):
         if pair not in desired_by_pair:
             _stop_state(*pair)
 
+    slot_removes = {}
+    slot_adds = {}
     for pair, state in list(_active_modules.items()):
         target = desired_by_pair.get(pair)
         if target is not None:
+            if (state["slots"] != target["slots"]):
+                for slot in state["slots"]:
+                    if slot not in target["slots"]:
+                        slot_removes.append((pair, slot))
+                for slot in target["slots"]:
+                    if slot not in state["slots"]:
+                        slot_adds.append((pair, slot))
+
             state["slots"] = set(target["slots"])
             state["instance"].device = pair[0]
+
+    for pair, slot in slot_removes:
+        print(f"{slot} removed from {pair[0]} {pair[1]}")
+    for pair, slot in slot_adds:
+        print(f"{slot} added to {pair[0]} {pair[1]}")
 
     to_start = []
     for (device, title), target in desired_by_pair.items():
@@ -131,7 +148,7 @@ def reconcile(desired):
 
 def reconcile_with_modules(desired_slots, modules):
     desired = {}
-
+    print(f"Recouncile: {desired_slots}")
     for key, title in dict(desired_slots).items():
         device, mode = key
         module = modules.get((device, title))
@@ -141,10 +158,9 @@ def reconcile_with_modules(desired_slots, modules):
     reconcile(desired)
 
 def acquire(module, device, mode):
+    print(f"Acquire: {device} : {mode} : {getattr(module, "title", str(module))}")
     if module is None or not hasattr(module, "loop"):
         return
-
-    title = getattr(module, "title", str(module))
 
     with _lock:
         desired = {}
@@ -159,10 +175,13 @@ def acquire(module, device, mode):
     reconcile(desired)
 
 def release(module, device, mode):
+    print(f"Release: {device} : {mode} : {getattr(module, "title", str(module))}")
+    if module is None:
+        return
     with _lock:
         desired = {}
         for (dev, slot), current_title in _slot_mapping.items():
-            if (dev, slot) == (device, mode):
+            if (dev, slot) == (device, mode) and getattr(module, "title", str(module)) == current_title:
                 continue
             state = _active_modules.get((dev, current_title))
             if state is not None:

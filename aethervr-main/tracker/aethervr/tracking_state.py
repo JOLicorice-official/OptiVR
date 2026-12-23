@@ -1,5 +1,4 @@
 from dataclasses import dataclass, field
-#from enum import Enum
 from typing import Optional, Any
 
 from aethervr.pose import Position, Orientation
@@ -14,13 +13,6 @@ class HeadState:
     landmarks: Optional[Any] = None
 
 
-#class Gesture(Enum):
-#    PINCH = 0
-#    PALM_PINCH = 1
-#    MIDDLE_PINCH = 2
-#    FIST = 3
-
-
 @dataclass
 class HandState:
     visible: bool = False
@@ -29,8 +21,6 @@ class HandState:
     timestamp: int = 0
     landmarks: Optional[Any] = None
     world_landmarks: Optional[Any] = None
-#    gesture: Optional[Gesture] = None
-#    previous_gesture: Optional[Gesture] = None
 
 
 @dataclass

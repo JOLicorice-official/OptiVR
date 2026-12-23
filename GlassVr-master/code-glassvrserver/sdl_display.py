@@ -84,8 +84,6 @@ class SDLDisplay(QScrollArea):
         self._start_poller()
 
         app = QApplication.instance()
-        if app is not None:
-            app.aboutToQuit.connect(self._stop_poller)
 
     def _start_poller(self):
         if self.poller is not None and self.poller.isRunning():

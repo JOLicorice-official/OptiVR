@@ -3,6 +3,7 @@
 import sys
 import os
 import importlib.util
+import inspect
 
 #from PyQt6.QtWidgets import (
 #    QApplication,
@@ -22,7 +23,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QStackedWidget,
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThread
 
 from PySide6.QtGui import QIcon
 
@@ -61,6 +62,8 @@ scroll_detected = None
 
 loaded_plugin_modules = []
 
+registered_QThreads = []
+
 def apply_runtime_visibility():
     global renderer
     global scroll_detected
@@ -94,6 +97,7 @@ def generate_tabs():
     global pages_widget
     global nav_bar_layout
     global loaded_plugin_modules
+    global registered_QThreads
 
     base_dir = get_base_dir()
     plugins_dir = os.path.join(base_dir,"plugins",)
@@ -174,6 +178,10 @@ def generate_tabs():
             else module.tab()
         )
 
+        if hasattr(page_widget, "poller"):
+            if isinstance(page_widget.poller, QThread):
+                registered_QThreads.append(page_widget.poller)
+
         title = getattr(module,"title",folder_name.upper())
 
         page_index = pages_widget.addWidget(page_widget)
@@ -209,6 +217,7 @@ def build_ui():
     global pages_widget
     global renderer
     global scroll_detected
+    global registered_QThreads
 
     window = QWidget()
     window.setObjectName(theme_registry.MAIN_WINDOW_OBJECT_NAME)
@@ -234,12 +243,14 @@ def build_ui():
     pages_widget = QStackedWidget()
 
     renderer = Renderer3D()
+    registered_QThreads.append(renderer.worker)
 
     middle_hbox.addWidget(pages_widget,stretch=3,)
     middle_hbox.addWidget(renderer,stretch=1,)
 
     scroll_detected = TrackerDisplay()
     scroll_detected.setMinimumHeight(165)
+    registered_QThreads.append(scroll_detected.poller)
 
     main_vbox.addWidget(nav_bar_container)
     main_vbox.addWidget(middle_container,stretch=1,)
@@ -267,17 +278,43 @@ def create_window():
     original_close_event = window.closeEvent
 
     def _handle_main_window_close(event):
+        event.ignore()
+        window.setEnabled(False)
         print("window closing")
+        athreads = []
+        threads = []
+        for qthread in registered_QThreads:
+            if hasattr(qthread, "stop_async") and callable(qthread.stop_async):
+                wait = threading.Event()
+                qthread.finished.connect(wait.set, Qt.DirectConnection)
+                thread = threading.Thread(target=qthread.stop_async, name=f"GlassVR closeup {qthread}", daemon=False)
+                athreads.append(wait)
+            else:
+                thread = threading.Thread(target=qthread.stop_and_wait, name=f"GlassVR closeup {qthread}", daemon=False)
+                threads.append(thread)
+            thread.start()
+        for thread in threads:
+            thread.join(2)
+        print("QThreads cleaned")
         for module in loaded_plugin_modules:
             if hasattr(module, "on_app_closing"):
                 try:
                     module.on_app_closing()
                 except Exception:
                     pass
+        print("Modules closed")
+        window.hide()
+        for thread in athreads:
+            thread.wait()
+        for thread in registered_QThreads:
+            if not thread.wait(2000):
+                print(f"leaked QThread: {thread}")
+        print("PANIC, QThreads still won't close")
+        event.accept()
         original_close_event(event)
 
     window.closeEvent = _handle_main_window_close
-
+    
     window.show()
     sys.exit(app.exec())
 

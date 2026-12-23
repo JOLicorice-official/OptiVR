@@ -37,11 +37,7 @@ import cv2
 
 from aethervr.config import *
 from aethervr.tracking_state import TrackingState
-#from aethervr.input_state import ControllerButton
-#from aethervr.runtime_connection import RuntimeConnection, RegisterImageData, PresentImageData
-#from aethervr.system_openxr_config import SystemOpenXRConfig
 from aethervr.display_surface import DisplaySurface
-#from aethervr.camera_capture import CameraCapture
 from aethervr.camera_capture2 import Camera, CameraCapture2
 from aethervr import platform
 
@@ -63,17 +59,11 @@ class Window(QMainWindow):
     def __init__(
         self,
         config: Config,
-#        system_openxr_config: SystemOpenXRConfig,
-#        connection: RuntimeConnection,
-#        camera_capture: CameraCapture,
         camera_capture2: CameraCapture2,
     ):
         super().__init__()
 
         self.config = config
-#        self.system_openxr_config = system_openxr_config
-#        self.connection = connection
-#        self.camera_capture = camera_capture
         self.camera_capture2 = camera_capture2
 
         self.camera_view = None
@@ -86,7 +76,6 @@ class Window(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self._create_horizontal_widget())
-#        layout.addWidget(StatusBar(connection))
 
         widget = QWidget()
         widget.setLayout(layout)
@@ -96,7 +85,6 @@ class Window(QMainWindow):
         widget = QWidget()
 
         self.camera_view = CameraView()
-#        self.frame_view = FrameView(self.connection)
 
         separator = QFrame()
         separator.setFrameShape(QFrame.Shape.VLine)
@@ -110,8 +98,7 @@ class Window(QMainWindow):
         layout = QHBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(ConfigPanel(self.config#, self.system_openxr_config, self.camera_capture
-                                     , self.camera_capture2))
+        layout.addWidget(ConfigPanel(self.config, self.camera_capture2))
         layout.addWidget(separator)
         layout.addWidget(tab_widget)
         widget.setLayout(layout)
@@ -130,7 +117,6 @@ class Window(QMainWindow):
         widget = QWidget()
 
         layout = QHBoxLayout()
-#        layout.addWidget(self.frame_view, Qt.AlignmentFlag.AlignCenter)
         widget.setLayout(layout)
         
         return widget
@@ -172,8 +158,6 @@ class ConfigPanel(QWidget):
     def __init__(
         self,
         config: Config,
-#        system_openxr_config: SystemOpenXRConfig,
-#        camera_capture: CameraCapture,
         camera_capture2: CameraCapture2,
     ):
         super().__init__()
@@ -183,11 +167,8 @@ class ConfigPanel(QWidget):
         reset_button.clicked.connect(self._on_config_reset)
 
         layout = QVBoxLayout()
-#        layout.addWidget(OpenXRConfigGroup(system_openxr_config))
-        layout.addWidget(TrackingConfigGroup(config#, camera_capture
-                                             , camera_capture2))
+        layout.addWidget(TrackingConfigGroup(config, camera_capture2))
         layout.addWidget(GeneralInputMappingGroup(config))
-#        layout.addWidget(ControllerConfigGroup(config))
         layout.addWidget(reset_button)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.setLayout(layout)
@@ -199,72 +180,12 @@ class ConfigPanel(QWidget):
         self.config.on_updated.trigger()
 
 
-#class OpenXRConfigGroup(QGroupBox):
-
-#    def __init__(self, system_openxr_config: SystemOpenXRConfig):
-#        super().__init__("OpenXR")
-#        self.system_openxr_config = system_openxr_config
-
-#        self.current_label = QLabel()
-
-#        self.set_button = QPushButton("Set AetherVR as OpenXR Runtime")
-#        self.set_button.clicked.connect(self._activate_aethervr)
-
-#        self.incompatible_label = QLabel(
-#            "Warning: The current AetherVR runtime has a different version than this tracker and might "
-#            "not be compatible! Click 'Set' to replace the current AetherVR runtime with the right version."
-#        )
-#        self.incompatible_label.setWordWrap(True)
-#        self.incompatible_label.setStyleSheet("QLabel { color: #dec60f; }")
-
-#        self.unavailable_label = QLabel("OpenXR system configuration is unavailable on macOS.")
-#        self.unavailable_label.setWordWrap(True)
-
-#        layout = QFormLayout()
-        
-#        if not platform.is_macos:
-#            layout.addRow(QLabel("Current OpenXR Runtime:"), self.current_label)
-#            layout.addRow(self.incompatible_label)
-#            layout.addRow(self.set_button)
-#        else:
-#            layout.addRow(self.unavailable_label)
-        
-#        self.setLayout(layout)
-
-#        self.timer = QTimer(self)
-#        self.timer.timeout.connect(self._refresh)
-#        self.timer.start(2000)
-
-#        self._refresh()
-
-#    def _activate_aethervr(self):
-#        if self.system_openxr_config.activate_aethervr():
-#            self._refresh()
-#        else:
-#            QMessageBox.critical(
-#                self,
-#                "Error",
-#                "Failed to set AetherVR as the system OpenXR runtime. "
-#                "Please make sure you're running AetherVR as an administrator.",
-#            )
-
-#    def _refresh(self):
-#        active_runtime = self.system_openxr_config.active_runtime_name()
-#        self.current_label.setText("None" if active_runtime is None else active_runtime)
-
-#        status = self.system_openxr_config.status()
-#        self.incompatible_label.setVisible(status == SystemOpenXRConfig.Status.DIFFERENT_VERSION)
-#        self.set_button.setEnabled(status != SystemOpenXRConfig.Status.OK)
-
-
 class TrackingConfigGroup(QGroupBox):
 
-    def __init__(self, config: Config#, camera_capture: CameraCapture
-                 , camera_capture2: CameraCapture2):
+    def __init__(self, config: Config, camera_capture2: CameraCapture2):
         super().__init__("Tracking")
 
         self.config = config
-#        self.camera_capture = camera_capture
         self.camera_capture2 = camera_capture2
 
         self.tracking_label = QLabel()
@@ -301,8 +222,7 @@ class TrackingConfigGroup(QGroupBox):
         self._update_tracking_status()
 
     def _open_capture_config_dialog(self):
-        dialog = CaptureConfigDialog(self, self.config#, self.camera_capture
-                                     , self.camera_capture2)
+        dialog = CaptureConfigDialog(self, self.config, self.camera_capture2)
         dialog.show()
         dialog.exec_()
         self._update_capture_status()
@@ -342,12 +262,10 @@ class TrackingConfigGroup(QGroupBox):
 
 class CaptureConfigDialog(QDialog):
 
-    def __init__(self, parent: QWidget, config: Config#, capture: CameraCapture
-                 , capture2: CameraCapture2):
+    def __init__(self, parent: QWidget, config: Config, capture2: CameraCapture2):
         super().__init__(parent)
 
         self.capture_config = config.capture_config
-#        self.capture = capture
         self.capture2 = capture2
 
         self.setWindowModality(Qt.WindowModality.ApplicationModal)
@@ -470,61 +388,6 @@ class GeneralInputMappingGroup(QGroupBox):
     def _show_controller_pose_dialog(self):
         dialog = ControllerPoseDialog(self, self.config)
         dialog.show()
-
-
-#class ControllerConfigGroup(QTabWidget):
-
-#    def __init__(self, config: Config):
-#        super().__init__()
-#        self.config = config
-
-#        self.left_controller_tab = ControllerConfigTab(config.left_controller_config)
-#        self.right_controller_tab = ControllerConfigTab(config.right_controller_config)
-
-#        self.setSizePolicy(QSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Preferred))
-#        self.addTab(self.left_controller_tab, "Left Controller")
-#        self.addTab(self.right_controller_tab, "Right Controller")
-
-#        config.on_updated.subscribe(self.sync_values)
-
-#    def sync_values(self):
-#        self.left_controller_tab.sync_values()
-#        self.right_controller_tab.sync_values()
-
-
-#class ControllerConfigTab(QWidget):
-
-#    def __init__(self, config: ControllerConfig):
-#        super().__init__()
-#        self.config = config
-
-#        self.pinch_binding_dropdown = ButtonBindingDropdown(config, Gesture.PINCH)
-#        self.palm_pinch_binding_dropdown = ButtonBindingDropdown(config, Gesture.PALM_PINCH)
-#        self.middle_pinch_binding_dropdown = MiddlePinchBindingDropdown(config)
-#        self.fist_binding_dropdown = ButtonBindingDropdown(config, Gesture.FIST)
-
-#        self.press_thumbstick_checkbox = QCheckBox("Press Thumbstick During Use")
-#        self.press_thumbstick_checkbox.setChecked(config.press_thumbstick)
-#        self.press_thumbstick_checkbox.checkStateChanged.connect(self._update_press_thumbstick)
-
-#        layout = QFormLayout()
-#        layout.addRow("Pinch:", self.pinch_binding_dropdown)
-#        layout.addRow("Palm Pinch:", self.palm_pinch_binding_dropdown)
-#        layout.addRow("Middle Pinch:", self.middle_pinch_binding_dropdown)
-#        layout.addRow("Fist:", self.fist_binding_dropdown)
-#        layout.addRow(self.press_thumbstick_checkbox)
-#        self.setLayout(layout)
-
-#    def sync_values(self):
-#        self.pinch_binding_dropdown.sync_value()
-#        self.palm_pinch_binding_dropdown.sync_value()
-#        self.middle_pinch_binding_dropdown.sync_value()
-#        self.fist_binding_dropdown.sync_value()
-
-#        self.press_thumbstick_checkbox.setChecked(self.config.press_thumbstick)
-
-#    def _update_press_thumbstick(self, state):
-#        self.config.press_thumbstick = state == Qt.CheckState.Checked
 
 
 class DeadzoneInput(QWidget):
@@ -659,56 +522,6 @@ class AngleSlider(Slider):
         super().__init__(initial_angle, -12, 12, 3, 15, "{:.0f}°", on_angle_changed)
 
 
-#class ButtonBindingDropdown(QComboBox):
-
-#    def __init__(self, config: ControllerConfig, gesture: Gesture):
-#        super().__init__()
-#        self.config = config
-#        self.gesture = gesture
-
-#        self.addItem("None", None)
-#        self.addItem("Trigger", ControllerButton.TRIGGER)
-#        self.addItem("Squeeze", ControllerButton.SQUEEZE)
-#        self.addItem("A", ControllerButton.A_BUTTON)
-#        self.addItem("B", ControllerButton.B_BUTTON)
-#        self.addItem("X", ControllerButton.X_BUTTON)
-#        self.addItem("Y", ControllerButton.Y_BUTTON)
-#        self.addItem("Menu", ControllerButton.MENU)
-#        self.addItem("System", ControllerButton.SYSTEM)
-#        self.currentIndexChanged.connect(self._on_selected)
-
-#        self.sync_value()
-
-#    def sync_value(self):
-#        value = self.config.gesture_mappings[self.gesture]
-#        self.setCurrentIndex(self.findData(value))
-
-#    def _on_selected(self, index: int):
-#        button = self.itemData(index)
-#        self.config.gesture_mappings[self.gesture] = button
-
-
-#class MiddlePinchBindingDropdown(QComboBox):
-
-#    def __init__(self, config: ControllerConfig):
-#        super().__init__()
-#        self.config = config
-
-#        self.addItem("None", False)
-#        self.addItem("Thumbstick", True)
-#        self.currentIndexChanged.connect(self._on_selected)
-
-#        self.sync_value()
-
-#    def sync_value(self):
-#        value = self.config.thumbstick_enabled
-#        self.setCurrentIndex(self.findData(value))
-
-#    def _on_selected(self, index: int):
-#        value = self.itemData(index)
-#        self.config.thumbstick_enabled = value
-
-
 class CameraView(QLabel):
 
     HEAD_CONTOUR_LANDMARK_INDICES = [
@@ -776,10 +589,6 @@ class CameraView(QLabel):
                 y = int(height * landmark.y)
                 cv2.circle(overlay, (x, y), 4, (255, 0, 0, 255), -1)
 
-        # x = int(0.5 * width)
-        # y = int(0.2 * height)
-        # cv2.circle(new_overlay, (x, y), 8, (255, 255, 255, 255), -1)
-
         if tracking_state.left_hand.visible:
             x1 = int(LEFT_HAND_TRACKING_ORIGIN[0] * width)
             y1 = int(LEFT_HAND_TRACKING_ORIGIN[1] * height)
@@ -803,16 +612,7 @@ class CameraView(QLabel):
             landmarks = hand_state.landmarks
 
             for a, b in solutions.hands_connections.HAND_CONNECTIONS:
-#                if hand_state.gesture is None:
                 color = (0, 255, 0, 255)
-#                elif hand_state.gesture == Gesture.PINCH:
-#                    color = (255, 255, 0, 255)
-#                elif hand_state.gesture == Gesture.PALM_PINCH:
-#                    color = (255, 0, 255, 255)
-#                elif hand_state.gesture == Gesture.MIDDLE_PINCH:
-#                    color = (0, 255, 255, 255)
-#                elif hand_state.gesture == Gesture.FIST:
-#                    color = (0, 0, 255, 255)
 
                 x1 = int(width * landmarks[a].x)
                 y1 = int(height * landmarks[a].y)
@@ -867,178 +667,6 @@ class CameraView(QLabel):
         return super().paintEvent(e)
 
 
-#class FrameView(QStackedWidget):
-    
-#    class Status(Enum):
-#        DISCONNECTED = 0
-#        AWAITING_FRAME = 1
-#        PRESENTING = 2
-#        VULKAN_UNSUPPORTED = 3
-#        METAL_UNSUPPORTED = 4
-
-#    _set_status_signal = QtCore.Signal(Status)
-#    _connected_signal = QtCore.Signal()
-#    _disconnected_signal = QtCore.Signal()
-#    _present_image_signal = QtCore.Signal(PresentImageData)
-
-#    def __init__(self, connection: RuntimeConnection):
-#        super().__init__()
-
-#        self.status = FrameView.Status.DISCONNECTED
-#        self.surface_window = DisplaySurfaceWindow()
-#        self.surface = DisplaySurface()
-#        self.graphics_api = None
-
-#        self.info_widget = QLabel()
-#        self.info_widget.setAlignment(Qt.AlignmentFlag.AlignCenter)
-#        self.info_widget.setStyleSheet("QLabel { color: white; background-color: #222222; }")
-
-#        self.addWidget(self.surface_window)
-#        self.addWidget(self.info_widget)
-#        self.setFixedWidth(640)
-#        self.setFixedHeight(640)
-
-#        self._set_status_signal.connect(self._set_status_slot)
-#        self._connected_signal.connect(self._connected_slot)
-#        self._disconnected_signal.connect(self._disconnected_slot)
-#        self._present_image_signal.connect(self._present_image_slot)
-
-#        connection.on_connected.subscribe(self._connected_signal.emit)
-#        connection.on_disconnected.subscribe(self._disconnected_signal.emit)
-#        connection.on_runtime_info.subscribe(self._on_runtime_info)
-#        connection.on_register_image.subscribe(self._register_image)
-#        connection.on_present_image.subscribe(self._present_image_signal.emit)
-
-#        self._set_status_signal.emit(FrameView.Status.DISCONNECTED)
-
-#    def _on_runtime_info(self, _: str, graphics_api: int):
-#        display = 0
-#        self.surface.create(graphics_api, display, self.surface_window.window_id)
-#        self.graphics_api = graphics_api
-
-#    def _register_image(self, data: RegisterImageData):
-#        self.surface.register_image(data)
-
-#    @QtCore.Slot(Status)
-#    def _set_status_slot(self, status: Status):
-#        if status == FrameView.Status.DISCONNECTED:
-#            self.info_widget.setText("No application connected.")
-#            self.setCurrentIndex(1)
-#        elif status == FrameView.Status.AWAITING_FRAME:
-#            self.info_widget.setText("Waiting for application to submit frames...")
-#            self.setCurrentIndex(1)
-#        elif status == FrameView.Status.PRESENTING:
-#            self.setCurrentIndex(0)
-#        elif status == FrameView.Status.VULKAN_UNSUPPORTED:
-#            self.info_widget.setText("Presenting Vulkan images is currently unsupported.")
-#            self.setCurrentIndex(1)
-#        elif status == FrameView.Status.METAL_UNSUPPORTED:
-#            self.info_widget.setText("Presenting Metal images is currently unsupported.")
-#            self.setCurrentIndex(1)
-
-#    @QtCore.Slot(PresentImageData)
-#    def _connected_slot(self):
-#        self._set_status_signal.emit(FrameView.Status.AWAITING_FRAME)
-
-#    @QtCore.Slot(PresentImageData)
-#    def _disconnected_slot(self):
-#        self._set_status_signal.emit(FrameView.Status.DISCONNECTED)
-
-#    @QtCore.Slot(PresentImageData)
-#    def _present_image_slot(self, data: PresentImageData):
-#        if self.graphics_api == 0:
-#            self._set_status_signal.emit(FrameView.Status.VULKAN_UNSUPPORTED)
-#        elif self.graphics_api == 1:
-#            self._set_status_signal.emit(FrameView.Status.PRESENTING)
-#            self.surface.present_image(data)
-#        elif self.graphics_api == 2:
-#            self._set_status_signal.emit(FrameView.Status.METAL_UNSUPPORTED)
-
-
-#class DisplaySurfaceWindow(QWidget):
-
-#    def __init__(self):
-#        super().__init__()
-
-#        self.window_id = self.winId()
-    
-#    def event(self, event: QEvent) -> bool:
-#        if event.type() == QEvent.WinIdChange:
-#            self.window_id = self.winId()
-        
-#        return super().event(event)
-
-
-#class StatusBar(QLabel):
-
-#    OPENCOMPOSITE_PREFIX = "OpenComposite_"
-
-#    _build_signal = QtCore.Signal()
-
-#    def __init__(self, connection: RuntimeConnection):
-#        super().__init__()
-
-#        self._build_signal.connect(self.build)
-
-#        self.connection = connection
-#        self.connection.on_connected.subscribe(lambda: self.set_state(True))
-#        self.connection.on_disconnected.subscribe(lambda: self.set_state(False))
-#        self.connection.on_runtime_info.subscribe(self.update_runtime_info)
-
-#        self.connected = False
-#        self.application_name = None
-#        self.graphics_api = None
-#        self.build()
-
-#    def set_state(self, connected: bool):
-#        self.connected = connected
-
-#        if not connected:
-#            self.application_name = None
-#            self.graphics_api = None
-
-#        self._build_signal.emit()
-
-#    def update_runtime_info(self, application_name: str, graphics_api: int):
-#        self.application_name = application_name
-#        self.graphics_api = graphics_api
-
-#        self._build_signal.emit()
-
-#    @QtCore.Slot()
-#    def build(self):
-#        if self.connected:
-#            text = "Connected"
-#            color = "#098226"
-#        else:
-#            text = "Disconnected"
-#            color = "#636363"
-        
-#        if self.application_name is not None:
-#            text += " | "
-            
-#            if self.application_name.startswith(StatusBar.OPENCOMPOSITE_PREFIX):
-#                text += self.application_name[len(StatusBar.OPENCOMPOSITE_PREFIX):]
-#                text += " (OpenComposite)"
-#            else:
-#                text += self.application_name
-
-#        if self.graphics_api is not None:
-#            text += " | "
-
-#            if self.graphics_api == 0:
-#                text += "Vulkan"
-#            elif self.graphics_api == 1:
-#                text += "Direct3D 11"
-#            elif self.graphics_api == 2:
-#                text += "Metal"
-#            else:
-#                text += "Unknown Graphics API"
-
-#        self.setText(text)
-#        self.setStyleSheet("QLabel { color: white; background-color: " + color + "; }")
-
-
 class DownloadDialog(QDialog):
 
     _close_signal = QtCore.Signal()
@@ -1086,16 +714,12 @@ class GUI:
     def __init__(
         self,
         config: Config,
-#        system_openxr_config: SystemOpenXRConfig,
-#        connection: RuntimeConnection,
-#        camera_capture: CameraCapture,
         camera_capture2: CameraCapture2,
     ):
         self.app = QApplication(sys.argv)
         self.app.setStyleSheet(STYLESHEET)
 
-        self.window = Window(config#, system_openxr_config, connection, camera_capture
-                             , camera_capture2)
+        self.window = Window(config, camera_capture2)
         self.window.show()
 
     def show_download_dialog(self, on_download) -> bool:

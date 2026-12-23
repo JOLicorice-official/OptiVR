@@ -286,12 +286,13 @@ def update_setting(key, new_value):
     settings = get_settings()
 
     settings[key] = new_value
-
+    print(f"attempting setting update: {key}")
     try:
         with open(file_path, 'w') as f:
             json.dump(settings, f, indent=4)
         updated.trigger()
     except Exception as e:
+        print("failed dump")
         pass
 
 def update_nested(dict_name, new_data):
@@ -303,10 +304,11 @@ def update_nested(dict_name, new_data):
         settings[dict_name] = {}
 
     settings[dict_name].update(new_data)
-
+    print(f"attempting setting nested update: {dict_name}")
     try:
         with open(file_path, 'w') as f:
             json.dump(settings, f, indent=4)
         updated.trigger()
     except Exception as e:
+        print("failed dump")
         pass

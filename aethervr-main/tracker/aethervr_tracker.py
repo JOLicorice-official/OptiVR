@@ -5,16 +5,12 @@ import math
 import json
 
 from aethervr.gui import GUI
-#from aethervr.camera_capture import CameraCapture
 from aethervr.camera_capture2 import CameraCapture2
-#from aethervr.runtime_connection import RuntimeConnection
 from aethervr.head_tracker import HeadTracker
 from aethervr.hand_tracker import HandTracker
 from aethervr.tracking_state import TrackingState, HeadState, HandState
 from aethervr.input_state import InputState
-#from aethervr.gesture_detector import GestureDetector
 from aethervr.config import *
-#from aethervr.system_openxr_config import SystemOpenXRConfig
 from aethervr.pose import Position, Orientation
 from aethervr import mediapipe_models
 from aethervr import ffi
@@ -35,16 +31,6 @@ class Application:
                 frame_height=0,
             ),
             tracking_fps_cap=0,
-#            left_controller_config=ControllerConfig(
-#                gesture_mappings={},
-#                thumbstick_enabled=False,
-#                press_thumbstick=False,
-#            ),
-#            right_controller_config=ControllerConfig(
-#                gesture_mappings={},
-#                thumbstick_enabled=False,
-#                press_thumbstick=False,
-#            ),
             headset_pitch_deadzone=0,
             headset_yaw_deadzone=0,
             hand_tracking_mode=HandTrackingMode.DIRECT,
@@ -60,20 +46,13 @@ class Application:
         self.tracking_state = TrackingState()
         self.input_state = InputState()
 
-#        self.camera_capture = CameraCapture(self.config.capture_config, self.on_frame, self.on_camera_error)
         self.camera_capture2 = CameraCapture2(self.config.capture_config, self.on_frame, self.on_camera_error)
-#        self.connection = RuntimeConnection(38057)
-#        self.system_openxr_config = SystemOpenXRConfig()
 
         self.head_tracker = None
         self.hand_tracker = None
-#        self.gesture_detector = None
 
         self.gui = GUI(
             self.config,
-#            self.system_openxr_config,
-#            self.connection,
-#            self.camera_capture,
             self.camera_capture2,
         )
 
@@ -97,7 +76,6 @@ class Application:
     def start(self):
         self.head_tracker = HeadTracker(self.on_head_tracking_results)
         self.hand_tracker = HandTracker(self.head_tracker, self.on_hand_tracking_results)
-#        self.gesture_detector = GestureDetector(self.config, self.tracking_state, self.input_state)
         self.camera_capture2.start()
         self.gui.run()
     
@@ -154,13 +132,9 @@ class Application:
         with self.hand_tracking_lock:
             self.hand_tracking_queue_size -= 1
         
-#        previous_left_gesture = self.tracking_state.left_hand.gesture
         self.tracking_state.left_hand = left_state
-#        self.tracking_state.left_hand.previous_gesture = previous_left_gesture
 
-#        previous_right_gesture = self.tracking_state.right_hand.gesture
         self.tracking_state.right_hand = right_state
-#        self.tracking_state.right_hand.previous_gesture = previous_right_gesture
 
         left_controller_state = self.input_state.left_controller_state
         right_controller_state = self.input_state.right_controller_state
@@ -193,14 +167,11 @@ class Application:
             right_controller_state.orientation = orientation
             right_controller_state.timestamp = right_state.timestamp
 
-#        self.gesture_detector.detect()
         self.gui.update_camera_overlay(self.tracking_state)
 
 #        self.connection.update_controller_state(left_controller_state, right_controller_state)
 
     def close(self):
-#        self.connection.close()
-#        self.camera_capture.close()
         self.camera_capture2.close()
         
         if self.head_tracker is not None:

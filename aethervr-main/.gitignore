@@ -1,6 +1,9 @@
 openxr_runtime/scripts/xr/OpenXR-SDK/
 openxr_runtime/scripts/xr/OpenXR-SDK-Source/
 openxr_runtime/scripts/xr/Vulkan-Headers/
+camera_capture/build/
+display_surface/build/
+display_surface/Vulkan-Headers/
 
 tracker/mp_models/
 tracker/config.json

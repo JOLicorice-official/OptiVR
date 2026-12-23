@@ -1,10 +1,7 @@
-* added requirements.txt
-* updated build.ps1
-* added builddebug.ps1
-* switched from PyQt6 to PySide6
-* introduced bug 'tooltip backrounds always black'
+* fixed core data transfer thread crash when device count changes
 * improved logging
-* eliminated excess threads in sender.py
-* confirmed build
+* release now confirms slot is running with given title before releasing
+* slight theme updates
+* window now trys to exit gracefully on close instead of crashing and still crashes
 * updated README
 

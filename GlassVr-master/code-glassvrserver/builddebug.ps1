@@ -6,7 +6,10 @@ if ((Test-Path -LiteralPath $PyExec -PathType Leaf) -eq $false) { throw "python 
 #check file is a python runtime?
 if ((& $PyExec -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')") -ne "3.12") { throw "python runtime is not version 3.12" }
 
-if (Test-Path "venv") { Remove-Item -Recurse -Force "venv" }
+if (Test-Path "venv") { 
+Write-Host "deleting old venv"
+Remove-Item -Recurse -Force "venv" 
+}
 & $PyExec -m venv venv
 if ($LASTEXITCODE -ne 0) { throw "python venv not created" }
 .\venv\Scripts\activate

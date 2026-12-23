@@ -34,22 +34,20 @@ These are the steps you need to follow to build and run AetherVR manually.
 
 * Python 3.12
 * Visual Studio Build Tools
-* [Banjo](https://chnoblouch.github.io/banjo-lang/getting_started.html)2?
-
-Banjo2 seems to no longer exist, but banjo uses a different architecture
+* cmake
+* vulkan_headers
 
 #### Building and Running
 
 Clone this repository, open it in PowerShell, and run these commands:
 
 ```powershell
-cd openxr\\\_runtime
-banjo2 build
-cp openxr\\\_runtime\\\_windows.json out\\\\x86\\\_64-windows-msvc-debug\\\\openxr\\\_runtime.json
 cd ..\\\\display\\\_surface
-banjo2 build
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DAETHERVR_VULKAN_INCLUDE_DIR=".\Vulkan-Headers\include"
+cmake --build build --config Release
 cd ..\\\\camera\\\_capture
-banjo2 build
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
 cd ..\\\\tracker
 python -m venv venv
 .\\\\venv\\\\Scripts\\\\activate

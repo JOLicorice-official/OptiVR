@@ -402,8 +402,8 @@ def _run_devices():
     global devices
     while True:
         lock.acquire()
-        cur_se = se
-        cur_devices = devices
+        cur_se = se.copy()
+        cur_devices = devices.copy()
         lock.release()
         for device in cur_devices:
             pipes, build_buffers = cur_devices[device]

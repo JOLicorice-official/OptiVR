@@ -99,6 +99,7 @@ will drop plugin support
 
 * optimize, this has painful thread management
 * refactor data flows
+* purge this abomination of a ui. the final product doesn't need nearly as much flexability anyways.
 
 # Troubleshooting
 

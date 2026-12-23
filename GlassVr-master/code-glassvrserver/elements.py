@@ -1116,6 +1116,7 @@ def modes(device="hmd", data=None):
 
 
 def modes_sub(device, type_name, data=None, on_module_change=None):
+    print(f"modes_sub: {device} : {type_name} : {data} : {on_module_change}")
     if data is None:
         data = {"group": "widget"}
 
@@ -1148,9 +1149,10 @@ def modes_sub(device, type_name, data=None, on_module_change=None):
     active_module = {"current": None}
 
     def refresh_content(selected_title):
+        print(f"modes_sub_refresh : {selected_title}")
         clear_layout(content_layout)
         module = modules_by_title.get(selected_title)
-
+        
         if active_module["current"] is not module:
             mode_manager.release(active_module["current"], device, type_name)
             mode_manager.acquire(module, device, type_name)
@@ -2047,6 +2049,7 @@ def binding_group(mapping, prefix):
     return group_widget
 
 def comm_sub(device, type_name, data=None, on_module_change=None):
+    print(f"comm_sub: {device} : {type_name} : {data} : {on_module_change}")
     if data is None:
         data = {"group": "widget"}
 
@@ -2077,6 +2080,7 @@ def comm_sub(device, type_name, data=None, on_module_change=None):
     active_module = {"current": None}
 
     def refresh_content(selected_title):
+        print(f"comm_sub_refresh : {selected_title}")
         clear_layout(content_layout)
         module = modules_by_title.get(selected_title)
 
