@@ -108,20 +108,17 @@ def _find_transform_entry(module, device):
 
 def _get_slot_module(device, slot):
     se = settings_core.get_settings()
-    title = _get_mode_setting(se, device, slot)
+    title = _get_mode_setting(device, slot)
     
     if not title:
         return None
         
     return mode_manager.get_active_module(device, slot) or mode_registry.get_mode(title)
 
-def get_transform(device):
+def get_pos(device):
     pos_module = _get_slot_module(device, "pos")
-    rot_module = _get_slot_module(device, "rot")
 
     px = py = pz = 0.0
-    rx = ry = rz = 0.0
-    rw = 1.0
 
     if pos_module is not None:
         pos_entry = _find_transform_entry(pos_module, device)
@@ -133,6 +130,14 @@ def get_transform(device):
             px = getattr(pos_module, "px", 0.0)
             py = getattr(pos_module, "py", 0.0)
             pz = getattr(pos_module, "pz", 0.0)
+
+    return (px, py, pz)
+
+def get_rot(device):
+    rot_module = _get_slot_module(device, "rot")
+
+    rx = ry = rz = 0.0
+    rw = 1.0
 
     if rot_module is not None:
         rot_entry = _find_transform_entry(rot_module, device)
@@ -147,7 +152,7 @@ def get_transform(device):
             rz = getattr(rot_module, "rz", 0.0)
             rw = getattr(rot_module, "rw", 1.0)
 
-    return (px, py, pz), (rw, rx, ry, rz)
+    return (rw, rx, ry, rz)
 
 def get_module_input(device):
     module = _get_slot_module(device, "input")
@@ -187,7 +192,7 @@ def get_module_skeletal(device):
 
     return copy.deepcopy(DEFAULT_SKELETAL)
 
-def is_device_enabled(device, se):
+def is_device_enabled(device):
     if device == "hmd": return se.get("enable hmd", True)
     if device == "cr": return se.get("enable cr", False)
     if device == "cl": return se.get("enable cl", False)
@@ -198,7 +203,7 @@ def is_device_enabled(device, se):
 
 HOOK_FINGERS = ("thumb", "index", "middle", "ring", "pinky")
 
-def _hook_hand_slots(se):
+def _hook_hand_slots():
     need = {}
     entries = se.get("hook overrides", [])
     if not isinstance(entries, list):
@@ -219,12 +224,12 @@ def _hook_hand_slots(se):
             need.setdefault(source, set()).add("input")
     return need
 
-def _hook_slots(device, se):
-    return tuple(sorted(_hook_hand_slots(se).get(device, ())))
+def _hook_slots(device):
+    return tuple(sorted(_hook_hand_slots().get(device, ())))
 
-def _desired_device_slots(se):
-    desired = {dev: ("pos", "rot", "input", "skeletal") for dev in _enabled_devices(se)}
-    for hand, slots in _hook_hand_slots(se).items():
+def _desired_device_slots():
+    desired = {dev: ("pos", "rot", "input", "skeletal") for dev in _enabled_devices()}
+    for hand, slots in _hook_hand_slots().items():
         desired.setdefault(hand, tuple(sorted(slots)))
     return desired
 
@@ -240,7 +245,7 @@ def _tracker_index(device):
         return int(device[7:])
     return None
 
-def _get_mode_setting(se, device, slot):
+def _get_mode_setting(device, slot):
     candidates = (
         f"{device}{slot} mode",
         f"{device} {slot} mode",
@@ -252,7 +257,7 @@ def _get_mode_setting(se, device, slot):
             return value
     return None
 
-def _enabled_devices(se):
+def _enabled_devices():
     enabled = set()
     if se.get("enable hmd", True):
         enabled.add("hmd")
@@ -271,7 +276,6 @@ spawned_trackers = set()
 def device_scanner():
     global spawned_trackers
 
-    se = settings_core.get_settings()
     trackers_num = max(0, int(se.get("trackers num", 0)))
     for i in range(trackers_num):
         if i not in spawned_trackers:
@@ -285,9 +289,9 @@ def device_scanner():
     desired_slots = {}
     desired_modules = {}
 
-    for dev, slots in _desired_device_slots(se).items():
+    for dev, slots in _desired_device_slots().items():
         for slot in slots:
-            title = _get_mode_setting(se, dev, slot)
+            title = _get_mode_setting(dev, slot)
             if not title:
                 continue
             module = mode_registry.get_mode(title)
@@ -300,8 +304,8 @@ def device_scanner():
 
 APP_PIPE_MODE = "app (named pipe)"
 
-def pipe_disabled(device, slot, se):
-    if _get_mode_setting(se, device, slot) != APP_PIPE_MODE:
+def pipe_disabled(device, slot):
+    if _get_mode_setting(device, slot) != APP_PIPE_MODE:
         return False
     return bool(se.get(f"{device} disable pipe {slot}", False))
 
@@ -312,11 +316,10 @@ TAG_TO_SLOT = {
     "skl": "skeletal",
 }
 
-def pipe_wanted(device, tag, se):
-    slot = TAG_TO_SLOT.get(tag, tag)
-    if not is_device_enabled(device, se) and slot not in _hook_slots(device, se):
+def pipe_wanted(device, tag):
+    if not is_device_enabled(device) and tag not in _hook_slots(device):
         return False
-    return not pipe_disabled(device, slot, se)
+    return not pipe_disabled(device, tag)
 
 class Pipe:
     def __init__(self, name):
@@ -392,53 +395,61 @@ def _remove_device(device):
 
 def _update_se():
     lock.acquire()
-    global devices
     global se
     se = settings_core.get_settings()
     lock.release()
+    device_scanner()
 
 def _run_devices():
-    global se
     global devices
     while True:
         lock.acquire()
-        cur_se = se.copy()
         cur_devices = devices.copy()
         lock.release()
         for device in cur_devices:
             pipes, build_buffers = cur_devices[device]
             try:
-                wanted = set()
                 for tag, pipe in pipes.items():
-                    if pipe_wanted(device, tag, cur_se):
-                        wanted.add(tag)
+                    if tag == "input":
+                        if any(pipe_wanted(device, inp) for inp in ("idx", "ifm", "ive", "itc")):
+                            if tag not in build_buffers:
+                                print(f"sender.py 416: no '{tag}' in build_buffers of {device}")
+                                for inp, inppipe in pipe.items():
+                                    inppipe.close()
+                                continue
+                            buffers = build_buffers[tag]()
+                            for inp in buffers:
+                                if pipe_wanted(device, inp):
+                                    pipes[tag][inp].write(buffers[inp])
+                                else:
+                                    (pipe[inp]).close()
+
+                    else:
+                        if pipe_wanted(device, tag):
+                            if tag not in build_buffers:
+                                print(f"sender.py 430: no '{tag}' in build_buffers of {device}")
+                                pipe.close()
+                                continue
+                            buffer = build_buffers[tag]()
+                            pipes[tag].write(buffer)
+                        else:
+                            pipe.close()
+
+            except Exception as e:
+                print(f"device runtime error: {e}")
+                for tag, pipe in pipes.items():
+                    if tag == "input":
+                        for inp, inppipe in pipe.items():
+                            inppipe.close()
                     else:
                         pipe.close()
-
-                if not wanted:
-                    continue
-
-                buffers = build_buffers(se)
-
-                for tag in wanted:
-                    if tag in buffers and buffers[tag]:
-                        pipes[tag].write(buffers[tag])
-
-            except Exception:
-                for pipe in pipes.values():
-                    pipe.close()
 
         time.sleep(0.001)
 
 def _pos_rot_builder(device):
-    def build(se):
-        (pos_x, pos_y, pos_z), (rot_w, rot_x, rot_y, rot_z) = get_transform(device)
-        return {
-            "pos": POS_PACKER.pack(float(pos_x), float(pos_y), float(pos_z)),
-            "rot": ROT_PACKER.pack(float(rot_w), float(rot_x), float(rot_y), float(rot_z)),
-            "ext": EXTRA_PACKER.pack(False),
-        }
-    return build
+    pos_call = lambda: _buffer_pos(device)
+    rot_call = lambda: _buffer_rot(device)
+    return {"pos": pos_call, "rot": rot_call}
 
 def send_hmd_data():
     pipes = {
@@ -446,27 +457,33 @@ def send_hmd_data():
         "rot": Pipe(PIPE_HMD_BASE.format(tag="rot")),
         "ext": Pipe(PIPE_HMD_BASE.format(tag="ext")),
     }
-    _add_device("hmd", pipes, _pos_rot_builder("hmd"))
+    ext_call = lambda: _buffer_ext()
+    _add_device("hmd", pipes, {**_pos_rot_builder("hmd"), "ext": ext_call})
 
-def _controller_buffers(device_name, se):
-    (pos_x, pos_y, pos_z), (rot_w, rot_x, rot_y, rot_z) = get_transform(device_name)
+def _buffer_pos(device_name):
+    (pos_x, pos_y, pos_z) = get_pos(device_name)
+
+    buf_pos = POS_PACKER.pack(float(pos_x), float(pos_y), float(pos_z))
+
+    return buf_pos
+
+def _buffer_rot(device_name):
+    (rot_w, rot_x, rot_y, rot_z) = get_rot(device_name)
+
+    buf_rot = ROT_PACKER.pack(float(rot_w), float(rot_x), float(rot_y), float(rot_z))
+
+    return buf_rot
+
+def _controller_buffer_input(device_name, se):
 
     mod_input = get_module_input(device_name)
-    mod_skeletal = get_module_skeletal(device_name)
-    prefix = device_name
+
     con_type = se.get("con type", "touch")
 
     idx_data = mod_input.get("index", {})
     frm_data = mod_input.get("frame", {})
     viv_data = mod_input.get("vive", {})
     tch_data = mod_input.get("touch", {})
-
-    ov_flexion = mod_skeletal.get("l flexion" if prefix == "cl" else "r flexion", [0.0] * 20)
-    flexion = list(ov_flexion)
-    splays_5 = list(mod_skeletal.get("l splay" if prefix == "cl" else "r splay", [0.0] * 5))
-
-    buf_pos = POS_PACKER.pack(float(pos_x), float(pos_y), float(pos_z))
-    buf_rot = ROT_PACKER.pack(float(rot_w), float(rot_x), float(rot_y), float(rot_z))
 
     # Match PacketInputIndex exactly: 12 bools, 8 doubles
     buf_idx = INDEX_INPUT_PACKER.pack(
@@ -537,33 +554,49 @@ def _controller_buffers(device_name, se):
         float(tch_data.get("joy_y", 0.0))
     ) if con_type == "touch" else b''
 
+    return {
+        "idx": buf_idx,
+        "ifm": buf_ifm,
+        "ive": buf_ive,
+        "itc": buf_itc,
+    }
+
+def _controller_buffer_skl(device_name):
+    mod_skeletal = get_module_skeletal(device_name)
+    prefix = device_name
+
+    ov_flexion = mod_skeletal.get("l flexion" if prefix == "cl" else "r flexion", [0.0] * 20)
+    flexion = list(ov_flexion)
+    splays_5 = list(mod_skeletal.get("l splay" if prefix == "cl" else "r splay", [0.0] * 5))
+
     buf_skl = SKELETAL_PACKER.pack(
         *[float(f) for f in flexion],
         *[float(s) for s in splays_5],
     )
 
-    buf_ext = EXTRA_PACKER.pack(False)
+    return buf_skl
 
-    return {
-        "pos": buf_pos,
-        "rot": buf_rot,
-        "idx": buf_idx,
-        "ifm": buf_ifm,
-        "ive": buf_ive,
-        "itc": buf_itc,
-        "skl": buf_skl,
-        "ext": buf_ext,
-    }
+def _buffer_ext():
+    return EXTRA_PACKER.pack(False)
 
 def send_controller_data(is_right):
     device_name = "cr" if is_right else "cl"
     side = "RIGHT" if is_right else "LEFT"
 
     pipes = {
-        tag: Pipe(PIPE_CONTROLLER_BASE.format(side=side, tag=tag))
-        for tag in ("pos", "rot", "idx", "ifm", "ive", "itc", "skl", "ext")
+        **{
+            tag: Pipe(PIPE_CONTROLLER_BASE.format(side=side, tag=tag))
+            for tag in ("pos", "rot", "skl", "ext")
+        },
+        "input": {
+            tag: Pipe(PIPE_CONTROLLER_BASE.format(side=side, tag=tag))
+            for tag in ("idx", "ifm", "ive", "itc")
+        }
     }
-    _add_device(device_name, pipes, lambda se: _controller_buffers(device_name, se))
+    input_call = lambda: _controller_buffer_input(device_name, se)
+    skl_call = lambda: _controller_buffer_skl(device_name)
+    ext_call = lambda: _buffer_ext()
+    _add_device(device_name, pipes, {**_pos_rot_builder(device_name), "input": input_call, "skl": skl_call, "ext": ext_call})
 
 def send_tracker_data(tracker_id):
     device_key = _tracker_device_key(tracker_id)

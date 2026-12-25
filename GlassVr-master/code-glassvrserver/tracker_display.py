@@ -1,6 +1,8 @@
 #creates a visual scroll for connected steamvr devices
 
 import sys
+import threading
+import time
 from scipy.spatial.transform import Rotation as R
 
 #from PyQt6.QtWidgets import (
@@ -13,68 +15,49 @@ from PySide6.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QHBoxLayout, 
     QLabel, QPushButton, QGroupBox, QScrollArea
 )
-from PySide6.QtCore import QTimer, QThread, Signal, Slot
+from PySide6.QtCore import QTimer, Signal, Slot, QObject
 
 import steamvr as svr
 import settings as se
 import theme_registry as tr
 
+_SETTINGS_TTL = 0.2  # seconds
+_settings_cache = {"value": None, "time": 0.0}
 
-class TrackerPoller(QThread):
+def _get_cached_settings():
+    now = time.monotonic()
+    if _settings_cache["value"] is None or (now - _settings_cache["time"]) > _SETTINGS_TTL:
+        _settings_cache["value"] = se.get_settings()
+        _settings_cache["time"] = now
+    return _settings_cache["value"]
+
+class TrackerPoller(QObject):
     devices_updated = Signal(dict)
 
-    def __init__(self, interval_ms=16, parent=None):
-        super().__init__(parent)
-        self.interval_ms = interval_ms
-        self.timer = None
+    def __init__(self, manager):
+        super().__init__()
+        self.manager = manager
+        self.run = lambda: manager().run
+        self.die = lambda: manager().die
 
-    def run(self):
-        self.timer = QTimer()
-        self.timer.setInterval(self.interval_ms)
-        self.timer.timeout.connect(self._poll)
-        self.timer.start()
+    def _poll(self, interval_ms=16):
+        while True:
+            if self.die():
+                self.manager().poller = None
+                break
 
-        self.exec()
+            if self.run():
+                current_settings = _get_cached_settings()
 
-        if self.timer is not None:
-            self.timer.stop()
-            self.timer.deleteLater()
-            self.timer = None
+                if not current_settings.get("enable tracker display", True):
+                    time.sleep(interval_ms / 1000)
+                    continue
 
-    def _poll(self):
-        if self.isInterruptionRequested():
-            self.quit()
-            return
+                data = svr.get_trackers_dict()
 
-        current_settings = se.get_settings()
-
-        if self.isInterruptionRequested():
-            self.quit()
-            return
-
-        if not current_settings.get("enable_tracker_display", True):
-            return
-
-        data = svr.get_trackers_dict()
-
-        if self.isInterruptionRequested():
-            return
-
-        if data is not None:
-            self.devices_updated.emit(data)
-
-    def stop_and_wait(self):
-        if not self.isRunning():
-            return
-
-        self.requestInterruption()
-
-        self.quit()
-
-        if not self.wait(2000):
-            self.terminate()
-            self.wait()
-
+                if data is not None:
+                    self.devices_updated.emit(data)
+            time.sleep(interval_ms / 1000)
 
 class TrackerDisplay(QScrollArea):
     def __init__(self, parent=None, poll_interval_ms=16):
@@ -93,51 +76,29 @@ class TrackerDisplay(QScrollArea):
         self.poll_interval_ms = poll_interval_ms
 
         self.poller = None
-
+        self.run = False
+        self.die = False
         self._start_poller()
 
-        app = QApplication.instance()
-
     def _start_poller(self):
-        if self.poller is not None and self.poller.isRunning():
-            return
-
-        self.poller = TrackerPoller(
-            interval_ms=self.poll_interval_ms,
-            parent=self
-        )
-
-        self.poller.devices_updated.connect(
-            self.update_found_devices
-        )
-
-        self.poller.start()
+        if self.poller is None:
+            self.die = False
+            poller = TrackerPoller(lambda: self)
+            self.poller = threading.Thread(target=poller._poll, name="GlassVR TrackerPoller", daemon=True)
+            poller.devices_updated.connect(self.update_found_devices)
+            self.poller.start()
 
     def _stop_poller(self):
-        poller = self.poller
+        if self.poller is not None:
+            self.die = True
 
-        if poller is None:
-            return
-
-        self.poller = None
-
-        try:
-            poller.devices_updated.disconnect(
-                self.update_found_devices
-            )
-        except (TypeError, RuntimeError):
-            pass
-
-        poller.stop_and_wait()
-
-        poller.deleteLater()
 
     def hideEvent(self, event):
-        self._stop_poller()
+        self.run = False
         super().hideEvent(event)
 
     def showEvent(self, event):
-        self._start_poller()
+        self.run = True
         super().showEvent(event)
 
     def closeEvent(self, event):
@@ -224,7 +185,7 @@ class TrackerDisplay(QScrollArea):
             def on_copy(_, s=serial, btn=serial_btn):
                 QApplication.clipboard().setText(s)
                 btn.setText("Copied to clipboard!")
-                QTimer.singleShot(500, lambda: btn.setText(f"Serial: {s}"))
+                QTimer.singleShot(500, lambda s=s: btn.setText(f"Serial: {s}"))
 
             serial_btn.clicked.connect(on_copy)
 

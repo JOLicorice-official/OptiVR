@@ -11,12 +11,13 @@ import math
 import time
 import weakref
 import numpy as np
+import threading
 #from PyQt6.QtWidgets import QWidget
 #from PyQt6.QtCore import Qt, QPointF, QThread, pyqtSignal, pyqtSlot, QTimer, QMetaObject
 #from PyQt6.QtGui import QPainter, QColor, QPen, QFont, QFontMetrics, QPolygonF
 
 from PySide6.QtWidgets import QWidget
-from PySide6.QtCore import Qt, QPointF, QThread, Signal, Slot, QTimer, QMetaObject
+from PySide6.QtCore import Qt, QPointF
 from PySide6.QtGui import QPainter, QColor, QPen, QFont, QFontMetrics, QPolygonF
 
 import steamvr as svr
@@ -125,43 +126,47 @@ def _get_cached_settings():
         _settings_cache["time"] = now
     return _settings_cache["value"]
 
-class TrackerWorker(QThread):
-    trackers_updated = Signal(dict)
+class TrackerWorker():
 
-    def __init__(self, interval_ms=16, parent=None):
-        super().__init__(parent)
-        self.interval_ms = interval_ms
-        self.timer = None
+    def __init__(self, manager):
+        self.manager = manager
+        self.run = lambda: manager().run
+        self.die = lambda: manager().die
+        self.cubes = lambda: manager().cubes_by_serial
         self._last_trackers = None
 
-    def run(self):
-        self.timer = QTimer()
-        self.timer.setInterval(self.interval_ms)
-        self.timer.timeout.connect(self._poll_trackers)
-        self.timer.start()
-        self.exec()
+    def _poll_trackers(self, interval_ms=16):
+        while True:
+            if self.die():
+                self.manager().worker = None
+                break
 
-    def _poll_trackers(self):
-        if self.isInterruptionRequested():
-            if self.timer:
-                self.timer.stop()
-            self.quit()
-            return
+            if self.run():
+                current_settings = _get_cached_settings()
+                if not current_settings.get("enable visualizer", True):
+                    time.sleep(interval_ms / 1000)
+                    continue
 
-        current_settings = _get_cached_settings()
-        if not current_settings.get("enable_visualizer", True):
-            return
+                trackers = svr.get_trackers_dict()
+                if trackers and not _trackers_equal(trackers, self._last_trackers):
+                    self._last_trackers = trackers
+                    self.sync_devices(trackers)
+            time.sleep(interval_ms / 1000)
 
-        trackers = svr.get_trackers_dict()
-        if trackers and not _trackers_equal(trackers, self._last_trackers):
-            self._last_trackers = trackers
-            self.trackers_updated.emit(trackers)
+    def sync_devices(self, trackers_dict):
+        active_serials = set(trackers_dict.keys())
+        current_serials = set(self.cubes())
 
-    def stop_async(self):
-        self.requestInterruption()
-        if self.timer and self.isRunning():
-            QMetaObject.invokeMethod(self.timer, "stop", Qt.ConnectionType.QueuedConnection)
-        self.quit()
+        for serial in current_serials - active_serials:
+            del self.cubes()[serial]
+
+        for serial, data in trackers_dict.items():
+            if serial not in self.cubes():
+                role = data.get("role", "Unknown")
+                size = 0.25 if role == "HMD" else 0.15
+                self.cubes()[serial] = Cube(serial, role=role, size=size)
+
+            self.cubes()[serial].update_from_tracker(data)
 
 class Cube:
     def __init__(self, serial, role="Unknown", size=0.2):
@@ -214,6 +219,8 @@ class Renderer3D(QWidget):
         self._axis_pen_x.setWidthF(2.0)
 
         self.worker = None
+        self.run = False
+        self.die = False
         self._start_worker()
 
         _active_renderers.add(self)
@@ -228,23 +235,22 @@ class Renderer3D(QWidget):
         self.update()
 
     def _start_worker(self):
-        if self.worker is None or not self.worker.isRunning():
-            self.worker = TrackerWorker(interval_ms=16, parent=self)
-            self.worker.trackers_updated.connect(self._on_trackers_updated)
+        if self.worker is None:
+            self.die = False
+            worker = TrackerWorker(lambda: self)
+            self.worker = threading.Thread(target=worker._poll_trackers, name="GlassVR TrackerWorker", daemon=True)
             self.worker.start()
 
     def _stop_worker(self):
         if self.worker is not None:
-            self.worker.trackers_updated.disconnect(self._on_trackers_updated)
-            self.worker.stop_async()
-            self.worker = None
+            self.die = True
 
     def hideEvent(self, event):
-        self._stop_worker()
+        self.run = False
         super().hideEvent(event)
 
     def showEvent(self, event):
-        self._start_worker()
+        self.run = True
         super().showEvent(event)
 
     def closeEvent(self, event):
@@ -259,26 +265,6 @@ class Renderer3D(QWidget):
             if cube.role == "HMD":
                 return cube
         return None
-
-    @Slot(dict)
-    def _on_trackers_updated(self, trackers_dict):
-        self.sync_devices(trackers_dict)
-        self.update()
-
-    def sync_devices(self, trackers_dict):
-        active_serials = set(trackers_dict.keys())
-        current_serials = set(self.cubes_by_serial.keys())
-
-        for serial in current_serials - active_serials:
-            del self.cubes_by_serial[serial]
-
-        for serial, data in trackers_dict.items():
-            if serial not in self.cubes_by_serial:
-                role = data.get("role", "Unknown")
-                size = 0.25 if role == "HMD" else 0.15
-                self.cubes_by_serial[serial] = Cube(serial, role=role, size=size)
-
-            self.cubes_by_serial[serial].update_from_tracker(data)
 
     def mousePressEvent(self, event):
         if event.button() in (Qt.MouseButton.LeftButton, Qt.MouseButton.MiddleButton, Qt.MouseButton.RightButton):

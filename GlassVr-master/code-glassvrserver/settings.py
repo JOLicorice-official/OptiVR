@@ -11,10 +11,9 @@
 import json
 import os
 from event_source import EventSource
-from sender import device_scanner, _update_se
+from sender import _update_se
 
 updated = EventSource()
-updated.subscribe(device_scanner)
 updated.subscribe(_update_se)
 
 #you dont need to change this, update_setting will add it if its not already in the json

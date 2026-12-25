@@ -15,14 +15,28 @@ from PySide6.QtWidgets import (
 import elements as el
 import settings as se
 from visualizer import Renderer3D
+import time
 
 title = "Visualizer"
 priority = 70
 
 renderer_popout_window = None
 
+renderer = None
+
+_SETTINGS_TTL = 0.2  # seconds
+_settings_cache = {"value": None, "time": 0.0}
+
+def _get_cached_settings():
+    now = time.monotonic()
+    if _settings_cache["value"] is None or (now - _settings_cache["time"]) > _SETTINGS_TTL:
+        _settings_cache["value"] = se.get_settings()
+        _settings_cache["time"] = now
+    return _settings_cache["value"]
+
 def _ensure_popout_window():
     global renderer_popout_window
+    global renderer
 
     if renderer_popout_window is not None:
         return renderer_popout_window
@@ -32,30 +46,35 @@ def _ensure_popout_window():
     renderer_popout_window.resize(1000, 700)
 
     layout = QVBoxLayout(renderer_popout_window)
-    layout.addWidget(Renderer3D(), stretch=1)
+    renderer = Renderer3D()
+    layout.addWidget(renderer, stretch=1)
 
     return renderer_popout_window
 
 def on_app_closing():
+    if renderer is not None:
+        renderer.die = True
+        renderer_popout_window.close()
     if renderer_popout_window is not None:
         renderer_popout_window.close()
 
 def sync_popout_window():
-    settings = se.get_settings()
+    settings = _get_cached_settings()
 
     want_open = (
         settings.get("enable visualizer", True)
         and settings.get("visualizer separate window", False)
     )
 
-    win = _ensure_popout_window()
+    if not want_open:
+        if renderer_popout_window is not None:
+            renderer_popout_window.hide()
+        return
 
-    if want_open:
-        win.show()
-        win.raise_()
-        win.activateWindow()
-    else:
-        win.hide()
+    win = _ensure_popout_window()
+    win.show()
+    win.raise_()
+    win.activateWindow()
 
 
 # ============================================================
@@ -113,7 +132,7 @@ def _refresh_control_state():
     if cb is None:
         return
 
-    settings = se.get_settings()
+    settings = _get_cached_settings()
     enable_visualizer = settings.get("enable visualizer", True)
 
     cb.blockSignals(True)
@@ -161,7 +180,7 @@ def tab() -> QWidget:
                 {
                     "type": "checkbox",
                     "text": "enable visualizer",
-                    "default": se.get_settings()[
+                    "default": _get_cached_settings()[
                         "enable visualizer"
                     ],
                     "func": (
@@ -177,7 +196,7 @@ def tab() -> QWidget:
                 {
                     "type": "checkbox",
                     "text": "enable tracker display",
-                    "default": se.get_settings()[
+                    "default": _get_cached_settings()[
                         "enable tracker display"
                     ],
                     "func": (
@@ -226,7 +245,7 @@ def tab() -> QWidget:
                 {
                     "type": "checkbox",
                     "text": "attach camera to hmd",
-                    "default": se.get_settings()[
+                    "default": _get_cached_settings()[
                         "attach cam"
                     ],
                     "func": toggle_camera,
@@ -263,8 +282,8 @@ def tab() -> QWidget:
 
     _separate_window_widget = el.checkbox({
         "text": "open in separate window",
-        "default": se.get_settings().get("visualizer separate window", False),
-        "enabled": se.get_settings().get("enable visualizer", True),
+        "default": _get_cached_settings().get("visualizer separate window", False),
+        "enabled": _get_cached_settings().get("enable visualizer", True),
         "func": toggle_separate_window,
     })
 
