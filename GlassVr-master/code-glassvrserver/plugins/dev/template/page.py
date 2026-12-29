@@ -1,10 +1,10 @@
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QCheckBox, QGroupBox, QSpinBox, QDoubleSpinBox, QComboBox, QPushButton
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QCheckBox, QGroupBox, QSpinBox, QDoubleSpinBox, QComboBox, QPushButton
 import math
 
 import steamvr as svr
-import elements as el
-import settings as se
-import controller_handler as sdl
+import ui_blob as el
+import ui_blob as se
+import ui_blob as sdl
 
 title = "template"
 priority = 100

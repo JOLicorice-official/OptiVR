@@ -3,9 +3,14 @@
 from PySide6.QtWidgets import QWidget, QComboBox
 import time
 
-import elements as el
-import controller_handler as sdl
-import settings as se
+import multiprocessing
+
+if multiprocessing.current_process().name == "MainProcess":
+    import settings as se
+else:
+    import ui_blob as el
+    import ui_blob as se
+
 import steamvr as svr
 
 pos_devices = ["hmd", "controller", "tracker"]

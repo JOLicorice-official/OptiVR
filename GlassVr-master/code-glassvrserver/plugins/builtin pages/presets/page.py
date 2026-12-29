@@ -10,8 +10,8 @@ import subprocess
 #from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QLineEdit
 from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QLineEdit
 
-import elements as el
-import settings as se
+import ui_blob as el
+import ui_blob as se
 
 title = "presets"
 priority = 996
@@ -71,6 +71,19 @@ def list_presets() -> list:
             desc = "(couldn't read this file)"
         out.append((os.path.splitext(f)[0], desc, path))
     return out
+
+def get_path():
+    appdata_path = os.getenv('APPDATA')
+    folder_name = 'glassvr'
+    settings_dir = os.path.join(appdata_path, folder_name)
+    file_path = os.path.join(settings_dir, 'settings.json')
+    
+    try:
+        os.makedirs(settings_dir, exist_ok=True)
+    except OSError as e:
+        pass
+        
+    return file_path
 
 def restart_app():
     if getattr(sys, 'frozen', False):
@@ -142,7 +155,7 @@ def tab() -> QWidget:
             se.get_settings()
 
             dst = preset_path(name)
-            shutil.copyfile(se.get_path(), dst)
+            shutil.copyfile(get_path(), dst)
 
             with open(dst, 'r', encoding='utf-8') as f:
                 data = json.load(f)

@@ -1,9 +1,8 @@
 #from PyQt6.QtWidgets import QWidget, QVBoxLayout, QSpinBox
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QSpinBox
 
-import elements as el
-import settings as se
-import theme_registry as tr
+import ui_blob as el
+import ui_blob as se
 
 title = "Trackers"
 priority = 20
@@ -36,7 +35,7 @@ def _build_tracker_widget(n):
         "group": "block",
         "arr": [modes_widget, offsets_widget],
     })
-    tr.style_block(group, n)
+    el.style_block(group, n)
 
     return group
 

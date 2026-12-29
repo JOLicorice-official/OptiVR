@@ -11,8 +11,8 @@ from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel, QPushB
 from PySide6.QtCore import Qt
 import subprocess
 
-import elements as el
-import settings as se
+import ui_blob as el
+import ui_blob as se
 
 title = "Driver"
 priority = 998
@@ -34,6 +34,19 @@ def get_vrsettings_file() -> str:
 
 def get_log_file(suffix = "vrserver.txt") -> str:
     return os.path.join(get_steam_path(), "logs", suffix)
+
+def get_path():
+    appdata_path = os.getenv('APPDATA')
+    folder_name = 'glassvr'
+    settings_dir = os.path.join(appdata_path, folder_name)
+    file_path = os.path.join(settings_dir, 'settings.json')
+    
+    try:
+        os.makedirs(settings_dir, exist_ok=True)
+    except OSError as e:
+        pass
+        
+    return file_path
 
 def restart_app():
     if getattr(sys, 'frozen', False):
@@ -200,7 +213,7 @@ def tab() -> QWidget:
             },
             {
                 "type": "label",
-                "text": se.get_path().removesuffix("\\settings.json"),
+                "text": get_path().removesuffix("\\settings.json"),
                 "alignment": Qt.AlignmentFlag.AlignCenter
             }
         ]

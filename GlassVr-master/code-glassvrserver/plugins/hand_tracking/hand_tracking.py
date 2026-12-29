@@ -9,7 +9,14 @@ import cv2
 from cvzone.HandTrackingModule import HandDetector
 from scipy.spatial.transform import Rotation as R
 
-import settings as se
+if __name__ == "__main__":
+    import settings as se
+else:
+    import ui_blob as se
+
+import globals as gl
+import steamvr as svr
+
 import steamvr as svr
 
 SHOW_FEED           = True

@@ -12,9 +12,9 @@ from PySide6.QtWidgets import (
     QCheckBox,
 )
 
-import elements as el
-import settings as se
-from visualizer import Renderer3D
+import ui_blob as el
+import ui_blob as se
+from ui_blob import Renderer3D
 import time
 
 title = "Visualizer"

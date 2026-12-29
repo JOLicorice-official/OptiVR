@@ -5,9 +5,13 @@
 
 import time
 
-import elements as el
-import controller_handler as sdl
-import settings as se
+import multiprocessing
+
+if multiprocessing.current_process().name == "MainProcess":
+    import settings as se
+else:
+    import ui_blob as el
+    import ui_blob as se
 
 pos_devices = ["tracker"]
 rot_devices = ["tracker"]

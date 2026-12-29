@@ -2,9 +2,9 @@
 
 #from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QCheckBox, QComboBox
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QCheckBox, QComboBox
-import elements as el
-import settings as se
-import controller_handler as sdl
+import ui_blob as el
+import ui_blob as se
+import ui_blob as sdl
 import threading
 import time
 import os

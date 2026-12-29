@@ -3,8 +3,7 @@
 #from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QCheckBox, QGroupBox, QSpinBox, QDoubleSpinBox
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QCheckBox, QGroupBox, QSpinBox, QDoubleSpinBox
 import math
-import elements as el
-import settings as se
+import ui_blob as el
 
 title = "wasd"
 priority = 80

@@ -233,19 +233,6 @@ default_settings = {
     "hook overrides" : []
 }
 
-def get_path():
-    appdata_path = os.getenv('APPDATA')
-    folder_name = 'glassvr'
-    settings_dir = os.path.join(appdata_path, folder_name)
-    file_path = os.path.join(settings_dir, 'settings.json')
-    
-    try:
-        os.makedirs(settings_dir, exist_ok=True)
-    except OSError as e:
-        pass
-        
-    return file_path
-
 file_path = get_path()
 
 def reset_settings():
@@ -311,3 +298,23 @@ def update_nested(dict_name, new_data):
     except Exception as e:
         print("failed dump")
         pass
+
+class Settings_Pipe:
+
+    def __init__(self, req_q, res_q):
+        self.req = req_q
+        self.res = res_q
+
+    def run(self):
+        while True:
+            req = self.req.get()
+            if req[0] == "STOP":
+                break
+            elif req[0] == "GET":
+                self.res.put(get_settings())
+            elif req[0] == "UPD":
+                update_setting(req[1][0], req[1][1])
+                self.res.put(None)
+            elif req[0] == "UPDN":
+                update_nested(req[1][0], req[1][1])
+                self.res.put(None)

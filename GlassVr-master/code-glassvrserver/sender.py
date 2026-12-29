@@ -14,6 +14,8 @@ import pywintypes
 import settings as settings_core
 import mode_registry
 import mode_manager
+import controller_handler as sdl
+import playspace as ps
 
 POS_PACKER = struct.Struct('<3d')
 ROT_PACKER = struct.Struct('<4d')
@@ -107,7 +109,6 @@ def _find_transform_entry(module, device):
     return None
 
 def _get_slot_module(device, slot):
-    se = settings_core.get_settings()
     title = _get_mode_setting(device, slot)
     
     if not title:
@@ -279,9 +280,9 @@ def device_scanner():
     trackers_num = max(0, int(se.get("trackers num", 0)))
     for i in range(trackers_num):
         if i not in spawned_trackers:
-            send_tracker_data(i),
+            send_tracker_data(i)
             spawned_trackers.add(i)
-    for i in spawned_trackers:
+    for i in list(spawned_trackers):
         if i not in range(trackers_num):
             remove_tracker_data(i)
             spawned_trackers.remove(i)
@@ -402,6 +403,7 @@ def _update_se():
 
 def _run_devices():
     global devices
+    held = {}
     while True:
         lock.acquire()
         cur_devices = devices.copy()
@@ -443,6 +445,13 @@ def _run_devices():
                             inppipe.close()
                     else:
                         pipe.close()
+
+            if sdl.eval_binding(se.get(f"{device}_reset playspace", "")) is not None and sdl.eval_binding(se.get(f"{device}_reset playspace", "")) > 0:
+                if held[device] == False:
+                    held[device] = True
+                    ps.reset_playspace(device)
+            else:
+                held[device] = False
 
         time.sleep(0.001)
 

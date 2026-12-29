@@ -13,7 +13,7 @@ import win32con
 import win32api
 from flask import Flask, Response
 from screeninfo import get_monitors
-import settings as settings_core
+import ui_blob as settings_core
 
 flask_app = Flask(__name__)
 

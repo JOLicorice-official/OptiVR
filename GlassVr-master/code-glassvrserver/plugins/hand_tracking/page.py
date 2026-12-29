@@ -2,8 +2,8 @@
 #from PyQt6.QtWidgets import QWidget, QVBoxLayout, QCheckBox, QSpinBox, QDoubleSpinBox
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QCheckBox, QSpinBox, QDoubleSpinBox
 
-import elements as el
-import settings as se
+import ui_blob as el
+import ui_blob as se
 from . import hand_tracking as ht #<- this is how to import outside of root!
 
 title = "hand tracking"

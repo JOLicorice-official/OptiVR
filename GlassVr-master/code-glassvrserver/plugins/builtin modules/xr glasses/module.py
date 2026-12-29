@@ -12,9 +12,16 @@ import pywintypes
 import win32file
 import win32pipe
 
-import elements as el
-import settings as se
-import controller_handler as sdl
+import multiprocessing
+
+if multiprocessing.current_process().name == "MainProcess":
+    import controller_handler as sdl
+    import settings as se
+else:
+    import ui_blob as sdl
+    import ui_blob as el
+    import ui_blob as se
+
 
 pos_devices = ["hmd"]
 rot_devices = ["hmd"]

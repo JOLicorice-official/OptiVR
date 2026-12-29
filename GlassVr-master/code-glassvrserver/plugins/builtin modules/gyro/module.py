@@ -16,10 +16,15 @@ from PySide6.QtWidgets import (
     QGroupBox, QFrame
 )
 
-import elements as el
-import controller_handler as sdl
-import settings as se
-import controller_handler as sdl
+import multiprocessing
+
+if multiprocessing.current_process().name == "MainProcess":
+    import controller_handler as sdl
+    import settings as se
+else:
+    import ui_blob as sdl
+    import ui_blob as el
+    import ui_blob as se
 
 # pos_devices = ["hmd", "controller", "tracker"]
 rot_devices = ["hmd", "controller", "tracker"]

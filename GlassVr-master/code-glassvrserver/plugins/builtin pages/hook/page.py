@@ -306,8 +306,8 @@
 
 from PySide6.QtWidgets import QWidget, QVBoxLayout
 
-import elements as el
-import settings as se
+import ui_blob as el
+import ui_blob as se
 
 title = "hooks"
 priority = 80

@@ -163,9 +163,12 @@ def get_relay_dict() -> dict:
     with _packets_lock:
         return {dev: dict(prefixes) for dev, prefixes in packets.items()}
 
+started = False
 
 def get_latest_packet(device: str, prefix: str):
+    global started
+    if not started:
+        start()
+        started = True
     with _packets_lock:
         return packets.get(device, {}).get(prefix)
-
-start()

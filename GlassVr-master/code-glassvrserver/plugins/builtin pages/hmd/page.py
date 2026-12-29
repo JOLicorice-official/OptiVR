@@ -20,8 +20,8 @@ from PySide6.QtWidgets import (
 )
 import math
 import webbrowser
-import elements as el
-import settings as se
+import ui_blob as el
+import ui_blob as se
 import mirroring
 
 title = "Headset"

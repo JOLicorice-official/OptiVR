@@ -1,9 +1,10 @@
 #ghost module, doesnt send data
 import time
 
-import elements as el
-import controller_handler as sdl
-import settings as se
+import multiprocessing
+
+if multiprocessing.current_process().name != "MainProcess":
+    import ui_blob as el
 
 pos_devices = ["hmd", "controller", "tracker"]
 rot_devices = ["hmd", "controller", "tracker"]

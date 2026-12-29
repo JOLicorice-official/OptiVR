@@ -14,10 +14,8 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import QTimer, QThread, Signal, Slot
 
-import controller_handler as ch
-import settings as se
-import elements as el
-import theme_registry as tr
+import ui_blob as se
+import ui_blob as el
 
 class ControllerPoller(QThread):
     devices_updated = Signal(dict)
@@ -45,7 +43,7 @@ class ControllerPoller(QThread):
             self.quit()
             return
 
-        controllers = ch.get_all_controllers()
+        controllers = el.get_all_controllers()
 
         if self.isInterruptionRequested():
             return
@@ -163,7 +161,7 @@ class SDLDisplay(QScrollArea):
             "box": "v",
             "group": "block",
         })
-        tr.style_block(group, count)
+        el.style_block(group, count)
 
         group_layout = group.layout()
         group_layout.setSpacing(4)
@@ -212,13 +210,13 @@ class SDLDisplay(QScrollArea):
 
         clib_b = el.button({
             "text": "Calibrate Gyro",
-            "func": lambda: ch.start_calibration(c_id),
+            "func": lambda: el.start_calibration(c_id),
         })
 
         reset_b = el.bindable({
             "prefix": c_id,
             "mapping": "reset_gyro",
-            "func" : lambda target=c_id: ch.reset_gyro(target)
+            "func" : lambda target=c_id: el.reset_gyro(target)
         })
 
         header_style = "font-weight: bold; margin-top: 4px;"

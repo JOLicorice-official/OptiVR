@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QVBoxL
 from PySide6.QtCore import Qt, QSize, QObject, Signal, QTimer, QEvent
 from PySide6.QtGui import QPixmap, QIcon, QKeySequence, QColor, QPalette, QMovie
 
-import elements as el
+import ui_blob as el
 
 title = "Themes"
 priority = 997

@@ -1,10 +1,12 @@
 import time
 
-import elements as el
-import settings as se
+import multiprocessing
 
-import controller_handler as sdl
-import steamvr as svr
+if multiprocessing.current_process().name == "MainProcess":
+    import settings as se
+else:
+    import ui_blob as el
+    import ui_blob as se
 
 pos_devices = ["hmd", "controller", "tracker"]
 rot_devices = ["hmd", "controller", "tracker"]

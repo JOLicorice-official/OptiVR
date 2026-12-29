@@ -7,9 +7,17 @@ import math
 import numpy as np
 from scipy.spatial.transform import Rotation as R
 
-import elements as el
-import controller_handler as sdl
-import settings as se
+import multiprocessing
+
+if multiprocessing.current_process().name == "MainProcess":
+    import controller_handler as sdl
+    import settings as se
+else:
+    import ui_blob as sdl
+    import ui_blob as el
+    import ui_blob as se
+
+import globals as gl
 import steamvr as svr
 
 #from PyQt6.QtWidgets import (
@@ -29,8 +37,6 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QSize, QObject, Signal, QTimer, QEvent, QPoint, QRect
 from PySide6.QtGui import QPixmap, QIcon, QKeySequence, QColor, QPalette, QMovie
-
-import globals as gl
 
 pos_devices = ["hmd", "controller", "tracker"]
 rot_devices = ["hmd", "controller", "tracker"]

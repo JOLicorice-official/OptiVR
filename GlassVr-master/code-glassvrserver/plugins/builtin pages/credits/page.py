@@ -9,7 +9,7 @@ from PySide6.QtCore import Qt
 
 import ctypes
 
-import elements as el
+import ui_blob as el
 
 title = "Credits"
 priority = 999999999
